@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { getRequestUser } from "../../shared/middleware/mock-auth.middleware";
-import { shareDocumentSchema } from "./sharing.schema";
+import { revokeShareSchema } from "./sharing.schema";
 import { sharingService } from "./sharing.service";
 
 export const sharingController = {
@@ -11,6 +11,19 @@ export const sharingController = {
       id,
       user.id,
       req.body.userId,
+      req.body.role,
+    );
+    res.json({ document });
+  },
+
+  async updateRole(req: Request, res: Response) {
+    const user = getRequestUser(req);
+    const id = String(req.params.id);
+    const document = await sharingService.updateRole(
+      id,
+      user.id,
+      req.body.userId,
+      req.body.role,
     );
     res.json({ document });
   },
@@ -20,7 +33,7 @@ export const sharingController = {
     const id = String(req.params.id);
     const queryUserId =
       typeof req.query.userId === "string" ? req.query.userId : undefined;
-    const { userId } = shareDocumentSchema.parse(
+    const { userId } = revokeShareSchema.parse(
       queryUserId ? { userId: queryUserId } : (req.body ?? {}),
     );
 

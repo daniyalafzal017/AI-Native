@@ -6,7 +6,7 @@ const AppError_1 = require("../../shared/errors/AppError");
 const documents_repository_1 = require("../documents/documents.repository");
 const documents_service_1 = require("../documents/documents.service");
 exports.sharingService = {
-    async grantAccess(documentId, ownerId, targetUserId) {
+    async grantAccess(documentId, ownerId, targetUserId, role = "EDITOR") {
         const doc = await documents_service_1.documentsService.getAuthorizedDocument(documentId, ownerId, { requireOwner: true });
         if (targetUserId === doc.ownerId) {
             throw AppError_1.AppError.badRequest("Owner already has full access to this document");
@@ -24,11 +24,38 @@ exports.sharingService = {
                     userId: targetUserId,
                 },
             },
-            update: {},
+            update: { role },
             create: {
                 documentId,
                 userId: targetUserId,
+                role,
             },
+        });
+        return documents_repository_1.documentsRepository.findById(documentId);
+    },
+    async updateRole(documentId, ownerId, targetUserId, role) {
+        await documents_service_1.documentsService.getAuthorizedDocument(documentId, ownerId, {
+            requireOwner: true,
+        });
+        const existing = await db_1.prisma.documentShare.findUnique({
+            where: {
+                documentId_userId: {
+                    documentId,
+                    userId: targetUserId,
+                },
+            },
+        });
+        if (!existing) {
+            throw AppError_1.AppError.notFound("Collaborator share not found");
+        }
+        await db_1.prisma.documentShare.update({
+            where: {
+                documentId_userId: {
+                    documentId,
+                    userId: targetUserId,
+                },
+            },
+            data: { role },
         });
         return documents_repository_1.documentsRepository.findById(documentId);
     },

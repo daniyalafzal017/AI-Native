@@ -62,6 +62,7 @@ export function DocumentList({
                 key={doc.id}
                 document={doc}
                 isOwner={doc.ownerId === activeUserId}
+                activeUserId={activeUserId}
                 onRename={onRename}
                 onDelete={onDelete}
               />

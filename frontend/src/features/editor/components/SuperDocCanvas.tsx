@@ -8,16 +8,19 @@ import {
 } from "@superdoc-dev/react";
 import "@superdoc-dev/react/style.css";
 
+export type SuperDocMode = "editing" | "suggesting" | "viewing";
+
 export interface SuperDocHandle {
   exportDocxBlob: () => Promise<Blob | null>;
   downloadDocx: (fileName: string) => Promise<void>;
   getHtml: () => Promise<string | null>;
+  getMarkdown: () => Promise<string | null>;
 }
 
 interface SuperDocCanvasProps {
   docxFile?: File | null;
   initialHtml?: string;
-  documentMode: "editing" | "viewing";
+  documentMode: SuperDocMode;
   user?: { name: string; email: string };
   onReady?: () => void;
   onDirty?: () => void;
@@ -72,6 +75,15 @@ export function SuperDocCanvas({
         if (!docApi?.getHtml) return null;
         const html = await docApi.getHtml({});
         return typeof html === "string" ? html : null;
+      },
+
+      async getMarkdown() {
+        const instance =
+          superdocRef.current?.getInstance() ?? instanceRef.current;
+        const docApi = instance?.activeEditor?.doc;
+        if (!docApi?.getMarkdown) return null;
+        const md = await docApi.getMarkdown({});
+        return typeof md === "string" ? md : null;
       },
     }),
     [],

@@ -3,7 +3,7 @@ import request from "supertest";
 import { app } from "../src/app";
 import { prisma } from "../src/config/db";
 
-describe("Sharing & Access Control Feature", () => {
+describe("Sharing & Role-Based Access Control Feature", () => {
   let aliceId = "";
   let bobId = "";
   let saraId = "";
@@ -35,15 +35,16 @@ describe("Sharing & Access Control Feature", () => {
     await prisma.$disconnect();
   });
 
-  it("returns 403 for unshared users, allows read/edit once shared, and restricts rename/share/delete to owner", async () => {
+  it("enforces unshared 403, VIEWER/COMMENTER/EDITOR roles, role updates, and owner-only rename/share/delete", async () => {
     const createRes = await request(app)
       .post("/api/documents")
       .set("x-user-id", aliceId)
-      .send({ title: "Private Doc" });
+      .send({ title: "Role Permissions Doc" });
+    expect(createRes.status).toBe(201);
     const docId = createRes.body.document.id as string;
     createdDocIds.push(docId);
 
-    // Sara cannot view (403)
+    // Sara cannot view before sharing (403)
     const unsharedGet = await request(app)
       .get(`/api/documents/${docId}`)
       .set("x-user-id", saraId);
@@ -53,39 +54,67 @@ describe("Sharing & Access Control Feature", () => {
     const nonOwnerShare = await request(app)
       .post(`/api/documents/${docId}/shares`)
       .set("x-user-id", bobId)
-      .send({ userId: saraId });
+      .send({ userId: saraId, role: "EDITOR" });
     expect(nonOwnerShare.status).toBe(403);
 
-    // Alice shares with Sara
-    const shareRes = await request(app)
+    // Alice shares with Sara as VIEWER
+    const shareViewer = await request(app)
       .post(`/api/documents/${docId}/shares`)
       .set("x-user-id", aliceId)
-      .send({ userId: saraId });
-    expect(shareRes.status).toBe(200);
+      .send({ userId: saraId, role: "VIEWER" });
+    expect(shareViewer.status).toBe(200);
+    expect(shareViewer.body.document.shares[0].role).toBe("VIEWER");
 
-    // Sara can now view and edit content
-    const sharedGet = await request(app)
+    // VIEWER can read, but gets 403 on edit
+    const viewerGet = await request(app)
       .get(`/api/documents/${docId}`)
       .set("x-user-id", saraId);
-    expect(sharedGet.status).toBe(200);
+    expect(viewerGet.status).toBe(200);
 
-    const sharedEdit = await request(app)
+    const viewerEdit = await request(app)
+      .patch(`/api/documents/${docId}`)
+      .set("x-user-id", saraId)
+      .send({ content: "<p>Viewer attempt</p>" });
+    expect(viewerEdit.status).toBe(403);
+
+    // Alice upgrades Sara to COMMENTER -> still cannot edit content (403)
+    const upgradeCommenter = await request(app)
+      .patch(`/api/documents/${docId}/shares`)
+      .set("x-user-id", aliceId)
+      .send({ userId: saraId, role: "COMMENTER" });
+    expect(upgradeCommenter.status).toBe(200);
+    expect(upgradeCommenter.body.document.shares[0].role).toBe("COMMENTER");
+
+    const commenterEdit = await request(app)
+      .patch(`/api/documents/${docId}`)
+      .set("x-user-id", saraId)
+      .send({ content: "<p>Commenter attempt</p>" });
+    expect(commenterEdit.status).toBe(403);
+
+    // Alice upgrades Sara to EDITOR -> can edit content, still cannot rename or delete
+    const upgradeEditor = await request(app)
+      .patch(`/api/documents/${docId}/shares`)
+      .set("x-user-id", aliceId)
+      .send({ userId: saraId, role: "EDITOR" });
+    expect(upgradeEditor.status).toBe(200);
+    expect(upgradeEditor.body.document.shares[0].role).toBe("EDITOR");
+
+    const editorEdit = await request(app)
       .patch(`/api/documents/${docId}`)
       .set("x-user-id", saraId)
       .send({ content: "<p>Sara edited</p>" });
-    expect(sharedEdit.status).toBe(200);
+    expect(editorEdit.status).toBe(200);
 
-    // Sara cannot rename or delete (403)
-    const sharedRename = await request(app)
+    const editorRename = await request(app)
       .patch(`/api/documents/${docId}`)
       .set("x-user-id", saraId)
       .send({ title: "Hijacked" });
-    expect(sharedRename.status).toBe(403);
+    expect(editorRename.status).toBe(403);
 
-    const sharedDelete = await request(app)
+    const editorDelete = await request(app)
       .delete(`/api/documents/${docId}`)
       .set("x-user-id", saraId);
-    expect(sharedDelete.status).toBe(403);
+    expect(editorDelete.status).toBe(403);
 
     // Alice revokes access -> Sara gets 403 again
     const revokeRes = await request(app)

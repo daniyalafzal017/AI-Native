@@ -14,6 +14,9 @@ const auth_routes_1 = require("./features/auth/auth.routes");
 const documents_routes_1 = require("./features/documents/documents.routes");
 const import_routes_1 = require("./features/file-import/import.routes");
 const sharing_routes_1 = require("./features/sharing/sharing.routes");
+const comments_routes_1 = require("./features/comments/comments.routes");
+const versions_routes_1 = require("./features/versions/versions.routes");
+const presence_routes_1 = require("./features/presence/presence.routes");
 function createApp() {
     const app = (0, express_1.default)();
     const allowedOrigins = env_1.env.CORS_ORIGIN.split(",").map((o) => o.trim());
@@ -42,6 +45,9 @@ function createApp() {
     app.use("/api/documents", import_routes_1.importRouter);
     app.use("/api/documents", documents_routes_1.documentsRouter);
     app.use("/api/documents", sharing_routes_1.sharingRouter);
+    app.use("/api/documents", comments_routes_1.commentsRouter);
+    app.use("/api/documents", versions_routes_1.versionsRouter);
+    app.use("/api/documents", presence_routes_1.presenceRouter);
     app.use(error_handler_1.errorHandler);
     return app;
 }

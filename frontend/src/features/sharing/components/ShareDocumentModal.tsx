@@ -3,7 +3,10 @@
 import React, { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { useActiveUser } from "@/features/auth/hooks/useActiveUser";
-import type { DocumentDTO } from "@/features/documents/types/document.types";
+import type {
+  DocumentDTO,
+  ShareRole,
+} from "@/features/documents/types/document.types";
 import { useDocumentSharing } from "../hooks/useDocumentSharing";
 import { CollaboratorList } from "./CollaboratorList";
 import { UserAccessSelect } from "./UserAccessSelect";
@@ -22,7 +25,7 @@ export function ShareDocumentModal({
   onUpdated,
 }: ShareDocumentModalProps) {
   const { users } = useActiveUser();
-  const { busy, grantAccess, revokeAccess } = useDocumentSharing(
+  const { busy, grantAccess, updateRole, revokeAccess } = useDocumentSharing(
     document.id,
     onUpdated,
   );
@@ -33,6 +36,8 @@ export function ShareDocumentModal({
   );
 
   const [selectedUserId, setSelectedUserId] = useState("");
+  const [selectedRole, setSelectedRole] = useState<ShareRole>("EDITOR");
+
   const effectiveSelectedId =
     selectedUserId && availableUsers.some((u) => u.id === selectedUserId)
       ? selectedUserId
@@ -43,15 +48,17 @@ export function ShareDocumentModal({
       open={open}
       onClose={onClose}
       title={`Share "${document.title}"`}
-      description="Collaborators with access can view and edit document content."
+      description="Assign Editor, Commenter, or Viewer permissions to collaborators."
     >
       <div className="space-y-5">
         <UserAccessSelect
           availableUsers={availableUsers}
           selectedUserId={effectiveSelectedId}
+          selectedRole={selectedRole}
           onSelectChange={setSelectedUserId}
+          onRoleChange={setSelectedRole}
           onGrant={async () => {
-            await grantAccess(effectiveSelectedId);
+            await grantAccess(effectiveSelectedId, selectedRole);
             setSelectedUserId("");
           }}
           busy={busy}
@@ -61,6 +68,7 @@ export function ShareDocumentModal({
           owner={document.owner}
           shares={document.shares}
           busy={busy}
+          onChangeRole={updateRole}
           onRevoke={revokeAccess}
         />
       </div>

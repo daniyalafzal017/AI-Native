@@ -2,9 +2,15 @@ import { prisma } from "../../config/db";
 import { AppError } from "../../shared/errors/AppError";
 import { documentsRepository } from "../documents/documents.repository";
 import { documentsService } from "../documents/documents.service";
+import type { ShareRoleValue } from "./sharing.schema";
 
 export const sharingService = {
-  async grantAccess(documentId: string, ownerId: string, targetUserId: string) {
+  async grantAccess(
+    documentId: string,
+    ownerId: string,
+    targetUserId: string,
+    role: ShareRoleValue = "EDITOR",
+  ) {
     const doc = await documentsService.getAuthorizedDocument(
       documentId,
       ownerId,
@@ -29,11 +35,48 @@ export const sharingService = {
           userId: targetUserId,
         },
       },
-      update: {},
+      update: { role },
       create: {
         documentId,
         userId: targetUserId,
+        role,
       },
+    });
+
+    return documentsRepository.findById(documentId);
+  },
+
+  async updateRole(
+    documentId: string,
+    ownerId: string,
+    targetUserId: string,
+    role: ShareRoleValue,
+  ) {
+    await documentsService.getAuthorizedDocument(documentId, ownerId, {
+      requireOwner: true,
+    });
+
+    const existing = await prisma.documentShare.findUnique({
+      where: {
+        documentId_userId: {
+          documentId,
+          userId: targetUserId,
+        },
+      },
+    });
+
+    if (!existing) {
+      throw AppError.notFound("Collaborator share not found");
+    }
+
+    await prisma.documentShare.update({
+      where: {
+        documentId_userId: {
+          documentId,
+          userId: targetUserId,
+        },
+      },
+      data: { role },
     });
 
     return documentsRepository.findById(documentId);

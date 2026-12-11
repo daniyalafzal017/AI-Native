@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import type { DocumentDTO } from "@/features/documents/types/document.types";
+import type {
+  DocumentDTO,
+  ShareRole,
+} from "@/features/documents/types/document.types";
 import { sharingApi } from "../api/sharing.api";
 
 export function useDocumentSharing(
@@ -11,15 +14,36 @@ export function useDocumentSharing(
 ) {
   const [busy, setBusy] = useState(false);
 
-  async function grantAccess(userId: string) {
+  async function grantAccess(userId: string, role: ShareRole = "EDITOR") {
     if (!userId) return;
     setBusy(true);
     try {
-      const { document } = await sharingApi.grantAccess(documentId, userId);
-      toast.success("Access granted");
+      const { document } = await sharingApi.grantAccess(
+        documentId,
+        userId,
+        role,
+      );
+      toast.success(`Access granted (${role.toLowerCase()})`);
       onUpdated(document);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to share");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateRole(userId: string, role: ShareRole) {
+    setBusy(true);
+    try {
+      const { document } = await sharingApi.updateRole(
+        documentId,
+        userId,
+        role,
+      );
+      toast.success(`Role updated to ${role.toLowerCase()}`);
+      onUpdated(document);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update role");
     } finally {
       setBusy(false);
     }
@@ -38,5 +62,5 @@ export function useDocumentSharing(
     }
   }
 
-  return { busy, grantAccess, revokeAccess };
+  return { busy, grantAccess, updateRole, revokeAccess };
 }

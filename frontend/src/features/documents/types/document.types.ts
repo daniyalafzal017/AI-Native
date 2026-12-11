@@ -1,9 +1,13 @@
 import type { UserDTO } from "@/features/auth/types/auth.types";
 
+export type ShareRole = "VIEWER" | "COMMENTER" | "EDITOR";
+export type DocumentAccessRole = "OWNER" | ShareRole;
+
 export interface DocumentShareDTO {
   id: string;
   documentId: string;
   userId: string;
+  role: ShareRole;
   createdAt: string;
   user: UserDTO;
 }

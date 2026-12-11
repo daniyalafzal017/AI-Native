@@ -6,6 +6,7 @@ import {
 import { AppError } from "../../shared/errors/AppError";
 import { documentsRepository } from "../documents/documents.repository";
 import { documentsService } from "../documents/documents.service";
+import { versionsService } from "../versions/versions.service";
 import {
   deriveTitleFromFileName,
   getFileExtension,
@@ -52,7 +53,7 @@ export const importService = {
 
     const title = deriveTitleFromFileName(file.originalname);
 
-    return documentsRepository.create({
+    const created = await documentsRepository.create({
       title,
       content: htmlContent,
       ownerId: userId,
@@ -60,6 +61,15 @@ export const importService = {
       sourceFileName: file.originalname,
       sourceFileSize: file.size,
     });
+
+    await versionsService.recordVersion(created.id, userId, {
+      title: created.title,
+      content: created.content,
+      sourceFileKey: created.sourceFileKey,
+      summary: `Imported ${file.originalname}`,
+    });
+
+    return created;
   },
 
   async getSourceFileUrl(documentId: string, userId: string) {
@@ -117,6 +127,7 @@ export const importService = {
     const doc = await documentsService.getAuthorizedDocument(
       documentId,
       userId,
+      { allowedRoles: ["OWNER", "EDITOR"] },
     );
 
     if (file.size <= 0 || file.size > MAX_IMPORT_FILE_SIZE) {
@@ -126,10 +137,8 @@ export const importService = {
     }
 
     const safeTitle = (doc.title || "document").replace(/[^a-zA-Z0-9._-]/g, "_");
-    const objectKey =
-      doc.sourceFileKey && doc.sourceFileKey.toLowerCase().endsWith(".docx")
-        ? doc.sourceFileKey
-        : `documents/${userId}/${Date.now()}-${safeTitle}.docx`;
+    // Always store a fresh timestamped key so previous versions stay immutable
+    const objectKey = `documents/${userId}/${Date.now()}-${safeTitle}.docx`;
 
     await uploadSourceFile({
       key: objectKey,
@@ -149,11 +158,20 @@ export const importService = {
         ? doc.sourceFileName
         : `${safeTitle}.docx`;
 
-    return documentsRepository.updateById(documentId, {
+    const updated = await documentsRepository.updateById(documentId, {
       content: extractedHtml,
       sourceFileKey: objectKey,
       sourceFileName: nextFileName,
       sourceFileSize: file.size,
     });
+
+    await versionsService.recordVersion(updated.id, userId, {
+      title: updated.title,
+      content: updated.content,
+      sourceFileKey: updated.sourceFileKey,
+      summary: "Saved SuperDoc (.docx) revision",
+    });
+
+    return updated;
   },
 };

@@ -18,6 +18,7 @@ import type { DocumentDTO } from "../types/document.types";
 interface DocumentCardProps {
   document: DocumentDTO;
   isOwner: boolean;
+  activeUserId?: string;
   onRename: (doc: DocumentDTO) => void;
   onDelete: (doc: DocumentDTO) => void;
 }
@@ -25,9 +26,13 @@ interface DocumentCardProps {
 export function DocumentCard({
   document,
   isOwner,
+  activeUserId,
   onRename,
   onDelete,
 }: DocumentCardProps) {
+  const myShare = !isOwner && activeUserId
+    ? document.shares.find((s) => s.userId === activeUserId)
+    : undefined;
   return (
     <div className="group flex flex-col gap-3 px-5 py-4 hover:bg-slate-50/70 transition-colors sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 flex-1">
@@ -44,10 +49,15 @@ export function DocumentCard({
               {document.sourceFileName}
             </span>
           )}
-          {document.shares.length > 0 && (
+          {document.shares.length > 0 && isOwner && (
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
               <Users className="h-3 w-3" />
               Shared ({document.shares.length})
+            </span>
+          )}
+          {myShare && (
+            <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 capitalize">
+              {(myShare.role || "EDITOR").toLowerCase()}
             </span>
           )}
         </div>

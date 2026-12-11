@@ -7,6 +7,9 @@ import { authRouter } from "./features/auth/auth.routes";
 import { documentsRouter } from "./features/documents/documents.routes";
 import { importRouter } from "./features/file-import/import.routes";
 import { sharingRouter } from "./features/sharing/sharing.routes";
+import { commentsRouter } from "./features/comments/comments.routes";
+import { versionsRouter } from "./features/versions/versions.routes";
+import { presenceRouter } from "./features/presence/presence.routes";
 
 export function createApp() {
   const app = express();
@@ -43,6 +46,9 @@ export function createApp() {
   app.use("/api/documents", importRouter);
   app.use("/api/documents", documentsRouter);
   app.use("/api/documents", sharingRouter);
+  app.use("/api/documents", commentsRouter);
+  app.use("/api/documents", versionsRouter);
+  app.use("/api/documents", presenceRouter);
 
   app.use(errorHandler);
 

@@ -5,6 +5,7 @@ const storage_1 = require("../../config/storage");
 const AppError_1 = require("../../shared/errors/AppError");
 const documents_repository_1 = require("../documents/documents.repository");
 const documents_service_1 = require("../documents/documents.service");
+const versions_service_1 = require("../versions/versions.service");
 const markdown_parser_1 = require("./markdown.parser");
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const CONTENT_TYPES = {
@@ -29,7 +30,7 @@ exports.importService = {
             contentType,
         });
         const title = (0, markdown_parser_1.deriveTitleFromFileName)(file.originalname);
-        return documents_repository_1.documentsRepository.create({
+        const created = await documents_repository_1.documentsRepository.create({
             title,
             content: htmlContent,
             ownerId: userId,
@@ -37,6 +38,13 @@ exports.importService = {
             sourceFileName: file.originalname,
             sourceFileSize: file.size,
         });
+        await versions_service_1.versionsService.recordVersion(created.id, userId, {
+            title: created.title,
+            content: created.content,
+            sourceFileKey: created.sourceFileKey,
+            summary: `Imported ${file.originalname}`,
+        });
+        return created;
     },
     async getSourceFileUrl(documentId, userId) {
         const doc = await documents_service_1.documentsService.getAuthorizedDocument(documentId, userId);
@@ -62,14 +70,13 @@ exports.importService = {
         };
     },
     async saveDocxVersion(documentId, userId, file, htmlOverride) {
-        const doc = await documents_service_1.documentsService.getAuthorizedDocument(documentId, userId);
+        const doc = await documents_service_1.documentsService.getAuthorizedDocument(documentId, userId, { allowedRoles: ["OWNER", "EDITOR"] });
         if (file.size <= 0 || file.size > markdown_parser_1.MAX_IMPORT_FILE_SIZE) {
             throw AppError_1.AppError.badRequest(`Invalid .docx file size. ${markdown_parser_1.SUPPORTED_FORMATS_LABEL}`);
         }
         const safeTitle = (doc.title || "document").replace(/[^a-zA-Z0-9._-]/g, "_");
-        const objectKey = doc.sourceFileKey && doc.sourceFileKey.toLowerCase().endsWith(".docx")
-            ? doc.sourceFileKey
-            : `documents/${userId}/${Date.now()}-${safeTitle}.docx`;
+        // Always store a fresh timestamped key so previous versions stay immutable
+        const objectKey = `documents/${userId}/${Date.now()}-${safeTitle}.docx`;
         await (0, storage_1.uploadSourceFile)({
             key: objectKey,
             body: file.buffer,
@@ -85,11 +92,18 @@ exports.importService = {
         const nextFileName = doc.sourceFileName && doc.sourceFileName.toLowerCase().endsWith(".docx")
             ? doc.sourceFileName
             : `${safeTitle}.docx`;
-        return documents_repository_1.documentsRepository.updateById(documentId, {
+        const updated = await documents_repository_1.documentsRepository.updateById(documentId, {
             content: extractedHtml,
             sourceFileKey: objectKey,
             sourceFileName: nextFileName,
             sourceFileSize: file.size,
         });
+        await versions_service_1.versionsService.recordVersion(updated.id, userId, {
+            title: updated.title,
+            content: updated.content,
+            sourceFileKey: updated.sourceFileKey,
+            summary: "Saved SuperDoc (.docx) revision",
+        });
+        return updated;
     },
 };
