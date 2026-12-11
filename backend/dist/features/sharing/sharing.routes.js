@@ -1,0 +1,11 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.sharingRouter = void 0;
+const express_1 = require("express");
+const async_handler_1 = require("../../shared/utils/async-handler");
+const validate_middleware_1 = require("../../shared/middleware/validate.middleware");
+const sharing_schema_1 = require("./sharing.schema");
+const sharing_controller_1 = require("./sharing.controller");
+exports.sharingRouter = (0, express_1.Router)();
+exports.sharingRouter.post("/:id/shares", (0, validate_middleware_1.validateBody)(sharing_schema_1.shareDocumentSchema), (0, async_handler_1.asyncHandler)(sharing_controller_1.sharingController.grant));
+exports.sharingRouter.delete("/:id/shares", (0, async_handler_1.asyncHandler)(sharing_controller_1.sharingController.revoke));

@@ -1,0 +1,14 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.documentsRouter = void 0;
+const express_1 = require("express");
+const async_handler_1 = require("../../shared/utils/async-handler");
+const validate_middleware_1 = require("../../shared/middleware/validate.middleware");
+const documents_schema_1 = require("./documents.schema");
+const documents_controller_1 = require("./documents.controller");
+exports.documentsRouter = (0, express_1.Router)();
+exports.documentsRouter.get("/", (0, async_handler_1.asyncHandler)(documents_controller_1.documentsController.list));
+exports.documentsRouter.post("/", (0, validate_middleware_1.validateBody)(documents_schema_1.createDocumentSchema), (0, async_handler_1.asyncHandler)(documents_controller_1.documentsController.create));
+exports.documentsRouter.get("/:id", (0, async_handler_1.asyncHandler)(documents_controller_1.documentsController.getById));
+exports.documentsRouter.patch("/:id", (0, validate_middleware_1.validateBody)(documents_schema_1.updateDocumentSchema), (0, async_handler_1.asyncHandler)(documents_controller_1.documentsController.update));
+exports.documentsRouter.delete("/:id", (0, async_handler_1.asyncHandler)(documents_controller_1.documentsController.remove));

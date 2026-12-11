@@ -1,15 +1,17 @@
-# CollabDocs
+# Ajaia Docs
 
-A clean, modern, full-stack collaborative document editor inspired by Google Docs, built with **Next.js (App Router)**, **TipTap**, **Tailwind CSS**, **Prisma**, **Neon Postgres**, and **Neon Object Storage**.
+A clean, modern, full-stack collaborative document editor inspired by Google Docs, organized as a **Feature-Driven Architecture (FDA)** monorepo with separate `frontend/` (Next.js App Router + TipTap) and `backend/` (Express + Prisma + Neon Postgres & Neon Object Storage) applications.
 
-## Tech Stack
+## Monorepo Structure
 
-- **Framework:** Next.js (App Router) with TypeScript (Node.js runtime)
-- **UI & Styling:** Tailwind CSS, Lucide React icons, Sonner toast notifications
-- **Rich-Text Editor:** TipTap (`@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/extension-underline`, `@tiptap/extension-placeholder`)
-- **Database & ORM:** Neon Postgres (pooled + direct URLs) via Prisma
-- **File Storage:** Neon Object Storage (`uploads` private bucket) via `@aws-sdk/client-s3` (`forcePathStyle: true`) and `@aws-sdk/s3-request-presigner`
-- **Validation & Testing:** Zod + Vitest
+```text
+ajaia-docs/
+├── frontend/          # Next.js (App Router) + TypeScript + Tailwind + TipTap
+├── backend/           # Express (TypeScript) + Prisma + Neon Postgres & Object Storage
+├── package.json       # Root workspace scripts (dev, build, test, db:push, db:seed)
+├── README.md
+└── ARCHITECTURE.md
+```
 
 ## Setup Instructions
 
@@ -18,24 +20,25 @@ A clean, modern, full-stack collaborative document editor inspired by Google Doc
    npm install
    ```
 
-2. **Provision Neon Postgres & Object Storage (via Neon CLI):**
+2. **Provision Neon Postgres & Object Storage:**
    ```bash
    neon init -y --org-id <org-id> --project-id <project-id> --branch production --services postgres,object-storage
    neon deploy
    ```
-   Ensure `.env` and `.env.local` contain `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, and `AWS_REGION`.
+   Ensure `.env` (and `backend/.env`) contains `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, and `AWS_REGION`.
 
 3. **Push Prisma schema and seed initial data:**
    ```bash
-   npx prisma db push
-   npx prisma db seed
+   npm run db:push
+   npm run db:seed
    ```
 
-4. **Run the development server:**
+4. **Run both apps in development:**
    ```bash
    npm run dev
    ```
-   Open [http://localhost:3000](http://localhost:3000).
+   - Frontend: [http://localhost:3000](http://localhost:3000)
+   - Backend API: [http://localhost:4000/api](http://localhost:4000/api)
 
 5. **Run tests & production build:**
    ```bash
@@ -45,7 +48,7 @@ A clean, modern, full-stack collaborative document editor inspired by Google Doc
 
 ## Seeded Users (Active User Switcher)
 
-Use the **Active User Switcher** dropdown in the top navigation bar to switch between the 3 seeded accounts with one click:
+Use the **Active User Switcher** dropdown in the top navigation bar to switch accounts in one click (sent via `x-user-id` header):
 
 | Name | Email | Notes |
 | --- | --- | --- |
@@ -56,4 +59,4 @@ Use the **Active User Switcher** dropdown in the top navigation bar to switch be
 ## Supported File Types for Import
 
 - **Supported formats:** `.txt`, `.md` (max **2MB**)
-- Uploaded files are stored in the private **Neon Object Storage** `uploads` bucket, converted to TipTap-compatible HTML, and linked to the document via a presigned `"Original File ↗"` download button in the editor header.
+- Uploaded files are stored in the private **Neon Object Storage** `uploads` bucket, parsed to TipTap-compatible HTML, and linked to a presigned `"Original File ↗"` button in the editor header.

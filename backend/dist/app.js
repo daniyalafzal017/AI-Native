@@ -1,0 +1,35 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.app = void 0;
+exports.createApp = createApp;
+const express_1 = __importDefault(require("express"));
+const cors_1 = __importDefault(require("cors"));
+const env_1 = require("./config/env");
+const mock_auth_middleware_1 = require("./shared/middleware/mock-auth.middleware");
+const error_handler_1 = require("./shared/middleware/error-handler");
+const auth_routes_1 = require("./features/auth/auth.routes");
+const documents_routes_1 = require("./features/documents/documents.routes");
+const import_routes_1 = require("./features/file-import/import.routes");
+const sharing_routes_1 = require("./features/sharing/sharing.routes");
+function createApp() {
+    const app = (0, express_1.default)();
+    app.use((0, cors_1.default)({
+        origin: env_1.env.CORS_ORIGIN.split(",").map((o) => o.trim()),
+        credentials: true,
+    }));
+    app.use(express_1.default.json({ limit: "2mb" }));
+    app.get("/api/health", (_req, res) => {
+        res.json({ ok: true });
+    });
+    app.use("/api", mock_auth_middleware_1.mockAuthMiddleware);
+    app.use("/api/users", auth_routes_1.authRouter);
+    app.use("/api/documents", import_routes_1.importRouter);
+    app.use("/api/documents", documents_routes_1.documentsRouter);
+    app.use("/api/documents", sharing_routes_1.sharingRouter);
+    app.use(error_handler_1.errorHandler);
+    return app;
+}
+exports.app = createApp();
