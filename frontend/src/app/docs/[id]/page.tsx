@@ -54,7 +54,7 @@ export default function DocumentEditorPage() {
 
   const dashboardLink = (
     <Link
-      href="/"
+      href="/dashboard"
       className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
     >
       <ArrowLeft className="h-3.5 w-3.5" />
@@ -85,7 +85,7 @@ export default function DocumentEditorPage() {
           <p className="mt-2 text-sm text-slate-600">
             {accessError || "Document not found or you do not have access."}
           </p>
-          <Link href="/" className="mt-6">
+          <Link href="/dashboard" className="mt-6">
             <Button>
               <ArrowLeft className="h-4 w-4" />
               Back to Dashboard

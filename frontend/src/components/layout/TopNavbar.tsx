@@ -15,7 +15,7 @@ export function TopNavbar({ leftExtra }: TopNavbarProps) {
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-3 min-w-0">
           <Link
-            href="/"
+            href="/dashboard"
             className="flex items-center gap-2 text-slate-900 hover:opacity-85 transition-opacity shrink-0"
           >
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white shadow-2xs">

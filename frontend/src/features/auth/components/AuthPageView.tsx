@@ -59,7 +59,7 @@ export function AuthPageView({
         authenticateUser(user);
         toast.success(`Signed in as ${user.name}`);
       }
-      router.push("/");
+      router.push("/dashboard");
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Authentication failed";
@@ -74,7 +74,7 @@ export function AuthPageView({
     const target = users.find((u) => u.id === userId);
     if (!target) return;
     switchUser(target);
-    router.push("/");
+    router.push("/dashboard");
   }
 
   return (
@@ -125,7 +125,7 @@ export function AuthPageView({
               </li>
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" />
-                <span>Import .txt &amp; .md files to Neon Object Storage</span>
+                <span>Import .txt, .md, .doc &amp; .docx files to Neon Object Storage</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" />

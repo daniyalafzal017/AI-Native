@@ -11,13 +11,28 @@ import { sharingRouter } from "./features/sharing/sharing.routes";
 export function createApp() {
   const app = express();
 
+  const allowedOrigins = env.CORS_ORIGIN.split(",").map((o) => o.trim());
+  const allowAllOrigins = allowedOrigins.includes("*");
+
   app.use(
     cors({
-      origin: env.CORS_ORIGIN.split(",").map((o) => o.trim()),
+      origin(origin, callback) {
+        if (!origin || allowAllOrigins || allowedOrigins.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
       credentials: true,
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "Authorization", "x-user-id"],
     }),
   );
   app.use(express.json({ limit: "2mb" }));
+
+  app.get("/", (_req, res) => {
+    res.json({ ok: true, service: "ajaia-backend" });
+  });
 
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true });
