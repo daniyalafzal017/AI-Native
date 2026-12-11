@@ -1,5 +1,7 @@
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://ai-native-production-59dfda85.up.railway.app/api"
+).replace(/\/+$/, "");
 
 export const ACTIVE_USER_STORAGE_KEY = "ajaia_active_user_id";
 
