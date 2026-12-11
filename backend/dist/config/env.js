@@ -24,7 +24,7 @@ const envSchema = zod_1.z.object({
         .enum(["development", "test", "production"])
         .default("development"),
     PORT: zod_1.z.coerce.number().int().positive().default(4000),
-    CORS_ORIGIN: zod_1.z.string().default("http://localhost:3000"),
+    CORS_ORIGIN: zod_1.z.string().default("*"),
     DATABASE_URL: zod_1.z.string().min(1, "DATABASE_URL is required"),
     DATABASE_URL_UNPOOLED: zod_1.z.string().optional(),
     AWS_ACCESS_KEY_ID: zod_1.z.string().min(1, "AWS_ACCESS_KEY_ID is required"),

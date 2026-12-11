@@ -22,3 +22,12 @@ importRouter.get(
   "/:id/source-file",
   asyncHandler(importController.getSourceFile),
 );
+importRouter.get(
+  "/:id/source-file/content",
+  asyncHandler(importController.streamSourceFile),
+);
+importRouter.put(
+  "/:id/docx",
+  upload.single("file"),
+  asyncHandler(importController.saveDocx),
+);

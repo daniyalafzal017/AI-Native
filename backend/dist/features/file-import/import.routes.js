@@ -18,3 +18,5 @@ const upload = (0, multer_1.default)({
 exports.importRouter = (0, express_1.Router)();
 exports.importRouter.post("/import", upload.single("file"), (0, async_handler_1.asyncHandler)(import_controller_1.importController.upload));
 exports.importRouter.get("/:id/source-file", (0, async_handler_1.asyncHandler)(import_controller_1.importController.getSourceFile));
+exports.importRouter.get("/:id/source-file/content", (0, async_handler_1.asyncHandler)(import_controller_1.importController.streamSourceFile));
+exports.importRouter.put("/:id/docx", upload.single("file"), (0, async_handler_1.asyncHandler)(import_controller_1.importController.saveDocx));

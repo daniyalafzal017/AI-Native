@@ -55,7 +55,16 @@ export const documentsRepository = {
     });
   },
 
-  updateById(id: string, data: { title?: string; content?: string }) {
+  updateById(
+    id: string,
+    data: {
+      title?: string;
+      content?: string;
+      sourceFileKey?: string;
+      sourceFileName?: string;
+      sourceFileSize?: number;
+    },
+  ) {
     return prisma.document.update({
       where: { id },
       data,

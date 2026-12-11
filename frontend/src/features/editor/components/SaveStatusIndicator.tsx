@@ -1,6 +1,7 @@
 import React from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
-import type { SaveStatus } from "../hooks/useAutoSave";
+
+export type SaveStatus = "saved" | "saving" | "unsaved" | "error";
 
 export function SaveStatusIndicator({ status }: { status: SaveStatus }) {
   return (

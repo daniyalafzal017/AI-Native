@@ -6,11 +6,11 @@ const AppError_1 = require("../../shared/errors/AppError");
 const documents_repository_1 = require("../documents/documents.repository");
 const documents_service_1 = require("../documents/documents.service");
 const markdown_parser_1 = require("./markdown.parser");
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const CONTENT_TYPES = {
     ".md": "text/markdown",
     ".txt": "text/plain",
-    ".doc": "application/msword",
-    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".docx": DOCX_MIME,
 };
 exports.importService = {
     async importFile(userId, file) {
@@ -48,5 +48,48 @@ exports.importService = {
             url,
             fileName: doc.sourceFileName,
         };
+    },
+    async getSourceFileBuffer(documentId, userId) {
+        const doc = await documents_service_1.documentsService.getAuthorizedDocument(documentId, userId);
+        if (!doc.sourceFileKey) {
+            throw AppError_1.AppError.notFound("This document does not have an original source file");
+        }
+        const { buffer, contentType } = await (0, storage_1.downloadSourceFile)(doc.sourceFileKey);
+        return {
+            buffer,
+            contentType,
+            fileName: doc.sourceFileName || "document.docx",
+        };
+    },
+    async saveDocxVersion(documentId, userId, file, htmlOverride) {
+        const doc = await documents_service_1.documentsService.getAuthorizedDocument(documentId, userId);
+        if (file.size <= 0 || file.size > markdown_parser_1.MAX_IMPORT_FILE_SIZE) {
+            throw AppError_1.AppError.badRequest(`Invalid .docx file size. ${markdown_parser_1.SUPPORTED_FORMATS_LABEL}`);
+        }
+        const safeTitle = (doc.title || "document").replace(/[^a-zA-Z0-9._-]/g, "_");
+        const objectKey = doc.sourceFileKey && doc.sourceFileKey.toLowerCase().endsWith(".docx")
+            ? doc.sourceFileKey
+            : `documents/${userId}/${Date.now()}-${safeTitle}.docx`;
+        await (0, storage_1.uploadSourceFile)({
+            key: objectKey,
+            body: file.buffer,
+            contentType: DOCX_MIME,
+        });
+        let extractedHtml = htmlOverride || doc.content;
+        try {
+            extractedHtml = await (0, markdown_parser_1.parseImportedFileToHtml)("document.docx", file.buffer);
+        }
+        catch {
+            extractedHtml = htmlOverride || doc.content;
+        }
+        const nextFileName = doc.sourceFileName && doc.sourceFileName.toLowerCase().endsWith(".docx")
+            ? doc.sourceFileName
+            : `${safeTitle}.docx`;
+        return documents_repository_1.documentsRepository.updateById(documentId, {
+            content: extractedHtml,
+            sourceFileKey: objectKey,
+            sourceFileName: nextFileName,
+            sourceFileSize: file.size,
+        });
     },
 };

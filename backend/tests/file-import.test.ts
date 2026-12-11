@@ -25,13 +25,24 @@ describe("File Import Feature (Neon Object Storage)", () => {
     await prisma.$disconnect();
   });
 
-  it("accepts .txt, .md, .doc, .docx metadata and rejects unsupported extensions (.exe, .pdf) with 400", async () => {
-    expect(() =>
-      importFileMetaSchema.parse({ fileName: "report.doc", size: 1024 }),
-    ).not.toThrow();
+  it("accepts .docx, .txt, .md metadata and rejects .doc, .exe, .pdf with 400", async () => {
     expect(() =>
       importFileMetaSchema.parse({ fileName: "report.docx", size: 1024 }),
     ).not.toThrow();
+    expect(() =>
+      importFileMetaSchema.parse({ fileName: "notes.txt", size: 1024 }),
+    ).not.toThrow();
+    expect(() =>
+      importFileMetaSchema.parse({ fileName: "readme.md", size: 1024 }),
+    ).not.toThrow();
+
+    const docRes = await request(app)
+      .post("/api/documents/import")
+      .set("x-user-id", aliceId)
+      .attach("file", Buffer.from("legacy doc"), "legacy.doc");
+
+    expect(docRes.status).toBe(400);
+    expect(docRes.body.error).toContain("Supported formats: .docx, .txt, .md");
 
     const exeRes = await request(app)
       .post("/api/documents/import")
@@ -39,7 +50,7 @@ describe("File Import Feature (Neon Object Storage)", () => {
       .attach("file", Buffer.from("binary"), "malware.exe");
 
     expect(exeRes.status).toBe(400);
-    expect(exeRes.body.error).toContain("Supported formats: .txt, .md, .doc, .docx");
+    expect(exeRes.body.error).toContain("Supported formats: .docx, .txt, .md");
 
     const pdfRes = await request(app)
       .post("/api/documents/import")

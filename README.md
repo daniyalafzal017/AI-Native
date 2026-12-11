@@ -1,6 +1,6 @@
 # Ajaia Docs
 
-A clean, modern, full-stack collaborative document editor inspired by Google Docs, organized as a **Feature-Driven Architecture (FDA)** monorepo with separate `frontend/` (Next.js App Router + TipTap) and `backend/` (Express + Prisma + Neon Postgres & Neon Object Storage) applications.
+A clean, modern, full-stack collaborative document editor inspired by Google Docs, organized as a **Feature-Driven Architecture (FDA)** monorepo with separate `frontend/` (Next.js App Router + SuperDoc) and `backend/` (Express + Prisma + Neon Postgres & Neon Object Storage) applications.
 
 ## Monorepo Structure
 
@@ -58,5 +58,5 @@ Use the **Active User Switcher** dropdown in the top navigation bar to switch ac
 
 ## Supported File Types for Import
 
-- **Supported formats:** `.txt`, `.md`, `.doc`, `.docx` (max **2MB**)
-- Uploaded files are stored in the private **Neon Object Storage** `uploads` bucket, parsed to TipTap-compatible HTML, and linked to a presigned `"Original File ↗"` button in the editor header.
+- **Supported formats:** `.docx`, `.txt`, `.md` (max **2MB**)
+- Uploaded files are stored in the private **Neon Object Storage** `uploads` bucket, opened directly in the **SuperDoc** document viewer & editor (with `.docx` round-trip saving and export), and linked to a presigned `"Original File ↗"` button in the editor header.

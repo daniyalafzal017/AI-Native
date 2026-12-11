@@ -1,19 +1,13 @@
 import mammoth from "mammoth";
 import { marked } from "marked";
-import WordExtractor from "word-extractor";
 import { z } from "zod";
 import { AppError } from "../../shared/errors/AppError";
 
 export const MAX_IMPORT_FILE_SIZE = 2 * 1024 * 1024; // 2MB
-export const ALLOWED_IMPORT_EXTENSIONS = [
-  ".txt",
-  ".md",
-  ".doc",
-  ".docx",
-] as const;
+export const ALLOWED_IMPORT_EXTENSIONS = [".docx", ".txt", ".md"] as const;
 
 export const SUPPORTED_FORMATS_LABEL =
-  "Supported formats: .txt, .md, .doc, .docx (max 2MB)";
+  "Supported formats: .docx, .txt, .md (max 2MB)";
 
 export function getFileExtension(fileName: string): string {
   const lastDot = fileName.lastIndexOf(".");
@@ -88,19 +82,6 @@ export async function parseImportedFileToHtml(
       if (err instanceof AppError) throw err;
       throw AppError.badRequest(
         "Unable to read .docx file. Please ensure it is a valid, unencrypted Word (.docx) document.",
-      );
-    }
-  }
-
-  if (ext === ".doc") {
-    try {
-      const extractor = new WordExtractor();
-      const extracted = await extractor.extract(buffer);
-      return plainTextToHtml(extracted.getBody() || "");
-    } catch (err) {
-      if (err instanceof AppError) throw err;
-      throw AppError.badRequest(
-        "Unable to read .doc file. Please ensure it is a valid, unencrypted Word (.doc) document.",
       );
     }
   }

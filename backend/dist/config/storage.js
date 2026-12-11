@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.s3Client = exports.STORAGE_BUCKET = void 0;
 exports.uploadSourceFile = uploadSourceFile;
+exports.downloadSourceFile = downloadSourceFile;
 exports.getSourceFilePresignedUrl = getSourceFilePresignedUrl;
 const client_s3_1 = require("@aws-sdk/client-s3");
 const s3_request_presigner_1 = require("@aws-sdk/s3-request-presigner");
@@ -23,6 +24,20 @@ async function uploadSourceFile(params) {
         Body: params.body,
         ContentType: params.contentType,
     }));
+}
+async function downloadSourceFile(key) {
+    const res = await exports.s3Client.send(new client_s3_1.GetObjectCommand({
+        Bucket: exports.STORAGE_BUCKET,
+        Key: key,
+    }));
+    const bytes = await res.Body?.transformToByteArray();
+    if (!bytes) {
+        throw new Error("Empty object body returned from Neon Object Storage");
+    }
+    return {
+        buffer: Buffer.from(bytes),
+        contentType: res.ContentType || "application/octet-stream",
+    };
 }
 async function getSourceFilePresignedUrl(key, fileName, expiresIn = 3600) {
     const safeName = fileName ? fileName.replace(/"/g, "") : undefined;

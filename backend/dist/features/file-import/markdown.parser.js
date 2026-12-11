@@ -9,17 +9,11 @@ exports.parseImportedFileToHtml = parseImportedFileToHtml;
 exports.deriveTitleFromFileName = deriveTitleFromFileName;
 const mammoth_1 = __importDefault(require("mammoth"));
 const marked_1 = require("marked");
-const word_extractor_1 = __importDefault(require("word-extractor"));
 const zod_1 = require("zod");
 const AppError_1 = require("../../shared/errors/AppError");
 exports.MAX_IMPORT_FILE_SIZE = 2 * 1024 * 1024; // 2MB
-exports.ALLOWED_IMPORT_EXTENSIONS = [
-    ".txt",
-    ".md",
-    ".doc",
-    ".docx",
-];
-exports.SUPPORTED_FORMATS_LABEL = "Supported formats: .txt, .md, .doc, .docx (max 2MB)";
+exports.ALLOWED_IMPORT_EXTENSIONS = [".docx", ".txt", ".md"];
+exports.SUPPORTED_FORMATS_LABEL = "Supported formats: .docx, .txt, .md (max 2MB)";
 function getFileExtension(fileName) {
     const lastDot = fileName.lastIndexOf(".");
     if (lastDot === -1)
@@ -81,18 +75,6 @@ async function parseImportedFileToHtml(fileName, buffer) {
             if (err instanceof AppError_1.AppError)
                 throw err;
             throw AppError_1.AppError.badRequest("Unable to read .docx file. Please ensure it is a valid, unencrypted Word (.docx) document.");
-        }
-    }
-    if (ext === ".doc") {
-        try {
-            const extractor = new word_extractor_1.default();
-            const extracted = await extractor.extract(buffer);
-            return plainTextToHtml(extracted.getBody() || "");
-        }
-        catch (err) {
-            if (err instanceof AppError_1.AppError)
-                throw err;
-            throw AppError_1.AppError.badRequest("Unable to read .doc file. Please ensure it is a valid, unencrypted Word (.doc) document.");
         }
     }
     return plainTextToHtml(buffer.toString("utf-8"));

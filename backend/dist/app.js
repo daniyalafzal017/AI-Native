@@ -16,11 +16,24 @@ const import_routes_1 = require("./features/file-import/import.routes");
 const sharing_routes_1 = require("./features/sharing/sharing.routes");
 function createApp() {
     const app = (0, express_1.default)();
+    const allowedOrigins = env_1.env.CORS_ORIGIN.split(",").map((o) => o.trim());
+    const allowAllOrigins = allowedOrigins.includes("*");
     app.use((0, cors_1.default)({
-        origin: env_1.env.CORS_ORIGIN.split(",").map((o) => o.trim()),
+        origin(origin, callback) {
+            if (!origin || allowAllOrigins || allowedOrigins.includes(origin)) {
+                callback(null, true);
+                return;
+            }
+            callback(null, false);
+        },
         credentials: true,
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization", "x-user-id"],
     }));
     app.use(express_1.default.json({ limit: "2mb" }));
+    app.get("/", (_req, res) => {
+        res.json({ ok: true, service: "ajaia-backend" });
+    });
     app.get("/api/health", (_req, res) => {
         res.json({ ok: true });
     });

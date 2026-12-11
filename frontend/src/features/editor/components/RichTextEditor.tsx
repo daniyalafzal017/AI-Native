@@ -1,17 +1,28 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { EditorContent } from "@tiptap/react";
-import { Save, Share2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { Download, Eye, Pencil, Save, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ErrorBanner } from "@/components/feedback/ErrorBanner";
+import { useActiveUser } from "@/features/auth/hooks/useActiveUser";
+import { documentsApi } from "@/features/documents/api/documents.api";
 import type { DocumentDTO } from "@/features/documents/types/document.types";
-import { useAutoSave } from "../hooks/useAutoSave";
-import { useEditorConfig } from "../hooks/useEditorConfig";
-import { serializeEditorHtml } from "../utils/editor-serializers";
-import { EditorToolbar } from "./EditorToolbar";
-import { SaveStatusIndicator } from "./SaveStatusIndicator";
+import { importApi } from "@/features/file-import/api/import.api";
+import type { SuperDocHandle } from "./SuperDocCanvas";
+import { SaveStatusIndicator, type SaveStatus } from "./SaveStatusIndicator";
 import { SourceFileBadge } from "./SourceFileBadge";
+
+const SuperDocCanvas = dynamic(
+  () => import("./SuperDocCanvas").then((mod) => mod.SuperDocCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[72vh] animate-pulse rounded-xl border border-slate-200 bg-white" />
+    ),
+  },
+);
 
 interface RichTextEditorProps {
   document: DocumentDTO;
@@ -26,57 +37,148 @@ export function RichTextEditor({
   onDocumentUpdated,
   onOpenShare,
 }: RichTextEditorProps) {
-  const [title, setTitle] = useState(document.title);
-  const {
-    status,
-    lastSavedTitleRef,
-    lastSavedContentRef,
-    scheduleContentSave,
-    saveImmediately,
-  } = useAutoSave(document, onDocumentUpdated);
+  const { activeUser } = useActiveUser();
+  const editorHandleRef = useRef<SuperDocHandle | null>(null);
 
-  const editor = useEditorConfig({
-    initialContent: document.content,
-    editable: true,
-    onContentChange: scheduleContentSave,
-  });
+  const [title, setTitle] = useState(document.title);
+  const [lastSavedTitle, setLastSavedTitle] = useState(document.title);
+  const [documentMode, setDocumentMode] = useState<"editing" | "viewing">(
+    "editing",
+  );
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+
+  const isDocxDocument = Boolean(
+    document.sourceFileKey &&
+      document.sourceFileName?.toLowerCase().endsWith(".docx"),
+  );
+
+  const [docxFile, setDocxFile] = useState<File | null>(null);
+  const [loadingBinary, setLoadingBinary] = useState(isDocxDocument);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     setTitle(document.title);
-    lastSavedTitleRef.current = document.title;
-    lastSavedContentRef.current = document.content;
-    if (editor && editor.getHTML() !== document.content) {
-      editor.commands.setContent(document.content);
+    setLastSavedTitle(document.title);
+    setSaveStatus("saved");
+    setLoadError(null);
+
+    if (!isDocxDocument) {
+      setDocxFile(null);
+      setLoadingBinary(false);
+      return;
     }
-  }, [document.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    let cancelled = false;
+    setLoadingBinary(true);
+
+    importApi
+      .fetchSourceFileBlob(document.id)
+      .then((blob) => {
+        if (cancelled) return;
+        const file = new File(
+          [blob],
+          document.sourceFileName || `${document.title}.docx`,
+          {
+            type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          },
+        );
+        setDocxFile(file);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const msg =
+          err instanceof Error ? err.message : "Failed to load .docx file";
+        setLoadError(msg);
+        toast.error(msg);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingBinary(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [document.id, isDocxDocument, document.sourceFileName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleTitleCommit() {
     if (!isOwner) return;
     const trimmed = title.trim();
     if (!trimmed) {
-      setTitle(lastSavedTitleRef.current);
+      setTitle(lastSavedTitle);
       toast.error("Title cannot be empty");
       return;
     }
-    if (trimmed === lastSavedTitleRef.current) return;
-    await saveImmediately({ title: trimmed });
+    if (trimmed === lastSavedTitle) return;
+
+    setSaveStatus("saving");
+    try {
+      const { document: updated } = await documentsApi.update(document.id, {
+        title: trimmed,
+      });
+      setLastSavedTitle(updated.title);
+      setTitle(updated.title);
+      onDocumentUpdated(updated);
+      setSaveStatus("saved");
+    } catch (err) {
+      setSaveStatus("error");
+      toast.error(err instanceof Error ? err.message : "Failed to rename");
+    }
   }
 
-  async function handleManualSave() {
-    const html = serializeEditorHtml(editor);
-    const payload: { title?: string; content: string } = { content: html };
-    const trimmedTitle = title.trim();
-    if (isOwner && trimmedTitle && trimmedTitle !== lastSavedTitleRef.current) {
-      payload.title = trimmedTitle;
+  async function handleSave() {
+    setSaveStatus("saving");
+    try {
+      const trimmedTitle = title.trim();
+      if (isOwner && trimmedTitle && trimmedTitle !== lastSavedTitle) {
+        const { document: renamed } = await documentsApi.update(document.id, {
+          title: trimmedTitle,
+        });
+        setLastSavedTitle(renamed.title);
+      }
+
+      const [blob, html] = await Promise.all([
+        editorHandleRef.current?.exportDocxBlob() ?? Promise.resolve(null),
+        editorHandleRef.current?.getHtml() ?? Promise.resolve(null),
+      ]);
+
+      if (blob && blob.size > 0) {
+        const safeName = `${(trimmedTitle || document.title || "document").replace(/\.docx$/i, "")}.docx`;
+        const { document: saved } = await importApi.saveDocxBlob(
+          document.id,
+          blob,
+          safeName,
+          html ?? undefined,
+        );
+        onDocumentUpdated(saved);
+      } else if (html !== null) {
+        const { document: saved } = await documentsApi.update(document.id, {
+          content: html,
+        });
+        onDocumentUpdated(saved);
+      }
+
+      setSaveStatus("saved");
+      toast.success("Document saved");
+    } catch (err) {
+      setSaveStatus("error");
+      toast.error(err instanceof Error ? err.message : "Failed to save");
     }
-    await saveImmediately(payload);
-    toast.success("Document saved");
+  }
+
+  async function handleDownloadDocx() {
+    try {
+      await editorHandleRef.current?.downloadDocx(title || document.title);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to export .docx",
+      );
+    }
   }
 
   return (
     <>
       <div className="sticky top-14 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto max-w-5xl px-4 py-3 sm:px-6">
+        <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               {isOwner ? (
@@ -107,7 +209,35 @@ export function RichTextEditor({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <SaveStatusIndicator status={status} />
+              <SaveStatusIndicator status={saveStatus} />
+
+              {/* SuperDoc Edit / View Mode Toggle */}
+              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setDocumentMode("editing")}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    documentMode === "editing"
+                      ? "bg-white text-slate-900 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Pencil className="h-3 w-3" />
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocumentMode("viewing")}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    documentMode === "viewing"
+                      ? "bg-white text-slate-900 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Eye className="h-3 w-3" />
+                  View
+                </button>
+              </div>
 
               <SourceFileBadge
                 documentId={document.id}
@@ -117,8 +247,18 @@ export function RichTextEditor({
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={handleManualSave}
-                disabled={status === "saving"}
+                onClick={handleDownloadDocx}
+                disabled={loadingBinary}
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download .docx
+              </Button>
+
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={handleSave}
+                disabled={saveStatus === "saving" || loadingBinary}
               >
                 <Save className="h-3.5 w-3.5" />
                 Save
@@ -137,15 +277,36 @@ export function RichTextEditor({
               )}
             </div>
           </div>
-
-          <EditorToolbar editor={editor} />
         </div>
       </div>
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
-        <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-xs sm:p-12">
-          <EditorContent editor={editor} />
-        </div>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+        {loadError && (
+          <div className="mb-4">
+            <ErrorBanner message={loadError} />
+          </div>
+        )}
+
+        {loadingBinary ? (
+          <div className="h-[72vh] animate-pulse rounded-xl border border-slate-200 bg-white" />
+        ) : (
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+            <SuperDocCanvas
+              key={`${document.id}:${docxFile ? "docx" : "html"}`}
+              docxFile={docxFile}
+              initialHtml={isDocxDocument ? undefined : document.content}
+              documentMode={documentMode}
+              user={
+                activeUser
+                  ? { name: activeUser.name, email: activeUser.email }
+                  : undefined
+              }
+              onDirty={() => setSaveStatus("unsaved")}
+              onError={(msg) => setLoadError(msg)}
+              handleRef={editorHandleRef}
+            />
+          </div>
+        )}
       </main>
     </>
   );

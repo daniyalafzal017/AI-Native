@@ -33,6 +33,25 @@ export async function uploadSourceFile(params: {
   );
 }
 
+export async function downloadSourceFile(
+  key: string,
+): Promise<{ buffer: Buffer; contentType: string }> {
+  const res = await s3Client.send(
+    new GetObjectCommand({
+      Bucket: STORAGE_BUCKET,
+      Key: key,
+    }),
+  );
+  const bytes = await res.Body?.transformToByteArray();
+  if (!bytes) {
+    throw new Error("Empty object body returned from Neon Object Storage");
+  }
+  return {
+    buffer: Buffer.from(bytes),
+    contentType: res.ContentType || "application/octet-stream",
+  };
+}
+
 export async function getSourceFilePresignedUrl(
   key: string,
   fileName?: string | null,
