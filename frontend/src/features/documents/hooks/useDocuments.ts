@@ -11,18 +11,21 @@ export function useDocuments() {
   const [owned, setOwned] = useState<DocumentDTO[]>([]);
   const [shared, setShared] = useState<DocumentDTO[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!activeUser) return;
     setLoading(true);
+    setError(null);
     try {
       const data = await documentsApi.list();
       setOwned(data.owned);
       setShared(data.shared);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to load documents",
-      );
+      const msg =
+        err instanceof Error ? err.message : "Failed to load documents";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -32,5 +35,5 @@ export function useDocuments() {
     refresh();
   }, [refresh]);
 
-  return { owned, shared, loading, refresh };
+  return { owned, shared, loading, error, refresh };
 }

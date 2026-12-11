@@ -8,7 +8,7 @@ exports.importController = {
     async upload(req, res) {
         const user = (0, mock_auth_middleware_1.getRequestUser)(req);
         if (!req.file) {
-            throw AppError_1.AppError.badRequest("No file uploaded. Supported formats: .txt, .md (max 2MB)");
+            throw AppError_1.AppError.badRequest("No file uploaded. Supported formats: .txt, .md, .doc, .docx (max 2MB)");
         }
         const document = await import_service_1.importService.importFile(user.id, req.file);
         res.status(201).json({ document });

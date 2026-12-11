@@ -26,7 +26,7 @@ export function FileDropzone({
         {selectedFile ? selectedFile.name : "Click to choose a file"}
       </p>
       <p className="mt-1 text-xs text-slate-500">
-        Supported formats: .txt, .md (max 2MB)
+        Supported formats: .txt, .md, .doc, .docx (max 2MB)
       </p>
       {selectedFile && (
         <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs text-slate-600 border border-slate-200">
@@ -37,7 +37,7 @@ export function FileDropzone({
       <input
         ref={inputRef}
         type="file"
-        accept=".txt,.md,text/plain,text/markdown"
+        accept=".txt,.md,.doc,.docx,text/plain,text/markdown,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         onChange={(e) => onSelectFile(e.target.files?.[0] ?? null)}
         className="hidden"
       />

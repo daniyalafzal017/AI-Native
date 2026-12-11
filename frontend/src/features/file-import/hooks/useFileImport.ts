@@ -8,14 +8,17 @@ import { importApi } from "../api/import.api";
 
 export function validateImportFile(file: File): string | null {
   const lower = file.name.toLowerCase();
-  if (!lower.endsWith(".txt") && !lower.endsWith(".md")) {
-    return "Unsupported file format. Supported formats: .txt, .md (max 2MB)";
+  const validExt = [".txt", ".md", ".doc", ".docx"].some((ext) =>
+    lower.endsWith(ext),
+  );
+  if (!validExt) {
+    return "Unsupported file format. Supported formats: .txt, .md, .doc, .docx (max 2MB)";
   }
   if (file.size === 0) {
     return "The selected file is empty.";
   }
   if (file.size > MAX_IMPORT_FILE_SIZE) {
-    return "File exceeds the 2MB limit. Supported formats: .txt, .md (max 2MB)";
+    return "File exceeds the 2MB limit. Supported formats: .txt, .md, .doc, .docx (max 2MB)";
   }
   return null;
 }
@@ -42,7 +45,7 @@ export function useFileImport(onImported: (doc: DocumentDTO) => void) {
 
   async function submit() {
     if (!selectedFile) {
-      setError("Please select a .txt or .md file to import.");
+      setError("Please select a .txt, .md, .doc, or .docx file to import.");
       return false;
     }
     setUploading(true);

@@ -38,15 +38,26 @@ export async function apiFetch<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...rest,
-    headers,
-    cache: "no-store",
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      ...rest,
+      headers,
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      `Unable to connect to the backend API (${API_BASE_URL}). Please ensure the backend server is running.`,
+    );
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new ApiError(res.status, data.error || "Request failed");
+    throw new ApiError(
+      res.status,
+      data.error || `Request failed with status ${res.status}`,
+    );
   }
   return data as T;
 }

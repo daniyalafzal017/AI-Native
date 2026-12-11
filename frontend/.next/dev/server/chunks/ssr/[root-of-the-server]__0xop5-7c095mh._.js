@@ -12,6 +12,18 @@ const authApi = {
         return (0, __TURBOPACK__imported__module__$5b$project$5d2f$frontend$2f$src$2f$lib$2f$api$2d$client$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["apiFetch"])("/users", {
             userId
         });
+    },
+    login (payload) {
+        return (0, __TURBOPACK__imported__module__$5b$project$5d2f$frontend$2f$src$2f$lib$2f$api$2d$client$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["apiFetch"])("/users/login", {
+            method: "POST",
+            body: JSON.stringify(payload)
+        });
+    },
+    register (payload) {
+        return (0, __TURBOPACK__imported__module__$5b$project$5d2f$frontend$2f$src$2f$lib$2f$api$2d$client$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["apiFetch"])("/users/register", {
+            method: "POST",
+            body: JSON.stringify(payload)
+        });
     }
 };
 }),"[project]/frontend/src/features/auth/hooks/useActiveUser.ts [app-ssr] (ecmascript)",((__turbopack_context__) => {
@@ -65,12 +77,25 @@ function AuthProvider({ children }) {
         setActiveUser(user);
         __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$sonner$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["toast"].success(`Switched active user to ${user.name}`);
     }, []);
+    const authenticateUser = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useCallback"])((user)=>{
+        (0, __TURBOPACK__imported__module__$5b$project$5d2f$frontend$2f$src$2f$lib$2f$api$2d$client$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["setStoredActiveUserId"])(user.id);
+        setActiveUser(user);
+        setUsers((prev)=>{
+            const exists = prev.some((u)=>u.id === user.id);
+            if (exists) return prev;
+            return [
+                ...prev,
+                user
+            ].sort((a, b)=>a.email.localeCompare(b.email));
+        });
+    }, []);
     return /*#__PURE__*/ __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["default"].createElement(AuthContext.Provider, {
         value: {
             users,
             activeUser,
             loading,
-            switchUser
+            switchUser,
+            authenticateUser
         }
     }, children);
 }
@@ -123,14 +148,19 @@ async function apiFetch(path, options = {}) {
     if (rest.body && !(rest.body instanceof FormData) && !headers.has("Content-Type")) {
         headers.set("Content-Type", "application/json");
     }
-    const res = await fetch(`${__TURBOPACK__imported__module__$5b$project$5d2f$frontend$2f$src$2f$lib$2f$constants$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["API_BASE_URL"]}${path}`, {
-        ...rest,
-        headers,
-        cache: "no-store"
-    });
+    let res;
+    try {
+        res = await fetch(`${__TURBOPACK__imported__module__$5b$project$5d2f$frontend$2f$src$2f$lib$2f$constants$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["API_BASE_URL"]}${path}`, {
+            ...rest,
+            headers,
+            cache: "no-store"
+        });
+    } catch  {
+        throw new ApiError(0, `Unable to connect to the backend API (${__TURBOPACK__imported__module__$5b$project$5d2f$frontend$2f$src$2f$lib$2f$constants$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["API_BASE_URL"]}). Please ensure the backend server is running.`);
+    }
     const data = await res.json().catch(()=>({}));
     if (!res.ok) {
-        throw new ApiError(res.status, data.error || "Request failed");
+        throw new ApiError(res.status, data.error || `Request failed with status ${res.status}`);
     }
     return data;
 }
@@ -152,7 +182,9 @@ const ACTIVE_USER_STORAGE_KEY = "ajaia_active_user_id";
 const MAX_IMPORT_FILE_SIZE = 2 * 1024 * 1024; // 2MB
 const ALLOWED_IMPORT_EXTENSIONS = [
     ".txt",
-    ".md"
+    ".md",
+    ".doc",
+    ".docx"
 ];
 })]})(),"[externals]/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js [external] (next/dist/compiled/next-server/app-page-turbo.runtime.dev.js, cjs)",((__turbopack_context__, module, exports) => {
 

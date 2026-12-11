@@ -41,7 +41,7 @@ export function ImportFileModal({
       open={open}
       onClose={handleClose}
       title="Import Document"
-      description="Upload a text or Markdown file to Neon Object Storage and open it in the editor."
+      description="Upload a text, Markdown, or Word (.doc/.docx) file to Neon Object Storage and open it in the editor."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <FileDropzone selectedFile={selectedFile} onSelectFile={selectFile} />

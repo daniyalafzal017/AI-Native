@@ -13,6 +13,9 @@ class AppError extends Error {
     static badRequest(message, details) {
         return new AppError(400, message, details);
     }
+    static unauthorized(message = "Unauthorized") {
+        return new AppError(401, message);
+    }
     static forbidden(message = "Forbidden") {
         return new AppError(403, message);
     }

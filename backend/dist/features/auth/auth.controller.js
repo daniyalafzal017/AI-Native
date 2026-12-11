@@ -13,4 +13,12 @@ exports.authController = {
         const activeUser = (0, mock_auth_middleware_1.getRequestUser)(req);
         res.json({ activeUser });
     },
+    async register(req, res) {
+        const user = await auth_service_1.authService.register(req.body);
+        res.status(201).json({ user });
+    },
+    async login(req, res) {
+        const user = await auth_service_1.authService.login(req.body);
+        res.json({ user });
+    },
 };

@@ -12,6 +12,14 @@ import {
   parseImportedFileToHtml,
 } from "./markdown.parser";
 
+const CONTENT_TYPES: Record<string, string> = {
+  ".md": "text/markdown",
+  ".txt": "text/plain",
+  ".doc": "application/msword",
+  ".docx":
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
 export const importService = {
   async importFile(
     userId: string,
@@ -23,9 +31,14 @@ export const importService = {
     });
 
     const ext = getFileExtension(file.originalname);
+    const htmlContent = await parseImportedFileToHtml(
+      file.originalname,
+      file.buffer,
+    );
+
     const safeFileName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_");
     const objectKey = `documents/${userId}/${Date.now()}-${safeFileName}`;
-    const contentType = ext === ".md" ? "text/markdown" : "text/plain";
+    const contentType = CONTENT_TYPES[ext] || "application/octet-stream";
 
     await uploadSourceFile({
       key: objectKey,
@@ -33,8 +46,6 @@ export const importService = {
       contentType,
     });
 
-    const rawText = file.buffer.toString("utf-8");
-    const htmlContent = parseImportedFileToHtml(file.originalname, rawText);
     const title = deriveTitleFromFileName(file.originalname);
 
     return documentsRepository.create({

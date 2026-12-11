@@ -20,6 +20,7 @@ interface AuthContextValue {
   activeUser: UserDTO | null;
   loading: boolean;
   switchUser: (user: UserDTO) => void;
+  authenticateUser: (user: UserDTO) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -61,9 +62,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     toast.success(`Switched active user to ${user.name}`);
   }, []);
 
+  const authenticateUser = useCallback((user: UserDTO) => {
+    setStoredActiveUserId(user.id);
+    setActiveUser(user);
+    setUsers((prev) => {
+      const exists = prev.some((u) => u.id === user.id);
+      if (exists) return prev;
+      return [...prev, user].sort((a, b) => a.email.localeCompare(b.email));
+    });
+  }, []);
+
   return React.createElement(
     AuthContext.Provider,
-    { value: { users, activeUser, loading, switchUser } },
+    {
+      value: {
+        users,
+        activeUser,
+        loading,
+        switchUser,
+        authenticateUser,
+      },
+    },
     children,
   );
 }

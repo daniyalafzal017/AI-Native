@@ -8,7 +8,7 @@ export const importController = {
     const user = getRequestUser(req);
     if (!req.file) {
       throw AppError.badRequest(
-        "No file uploaded. Supported formats: .txt, .md (max 2MB)",
+        "No file uploaded. Supported formats: .txt, .md, .doc, .docx (max 2MB)",
       );
     }
 

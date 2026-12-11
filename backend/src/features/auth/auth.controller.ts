@@ -13,4 +13,14 @@ export const authController = {
     const activeUser = getRequestUser(req);
     res.json({ activeUser });
   },
+
+  async register(req: Request, res: Response) {
+    const user = await authService.register(req.body);
+    res.status(201).json({ user });
+  },
+
+  async login(req: Request, res: Response) {
+    const user = await authService.login(req.body);
+    res.json({ user });
+  },
 };

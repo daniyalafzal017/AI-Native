@@ -1,34 +1,52 @@
 import { PrismaClient } from "@prisma/client";
+import { hashPassword } from "../src/features/auth/password.util";
 
 const prisma = new PrismaClient();
 
 async function main() {
+  const defaultPasswordHash = hashPassword("password123");
+
   const alice = await prisma.user.upsert({
     where: { email: "alice@ajaia.test" },
-    update: { name: "Alice Chen", avatarColor: "#2563eb" },
+    update: {
+      name: "Alice Chen",
+      avatarColor: "#2563eb",
+      passwordHash: defaultPasswordHash,
+    },
     create: {
       name: "Alice Chen",
       email: "alice@ajaia.test",
+      passwordHash: defaultPasswordHash,
       avatarColor: "#2563eb",
     },
   });
 
   const bob = await prisma.user.upsert({
     where: { email: "bob@ajaia.test" },
-    update: { name: "Bob Miller", avatarColor: "#059669" },
+    update: {
+      name: "Bob Miller",
+      avatarColor: "#059669",
+      passwordHash: defaultPasswordHash,
+    },
     create: {
       name: "Bob Miller",
       email: "bob@ajaia.test",
+      passwordHash: defaultPasswordHash,
       avatarColor: "#059669",
     },
   });
 
   await prisma.user.upsert({
     where: { email: "sara@ajaia.test" },
-    update: { name: "Sara Khan", avatarColor: "#7c3aed" },
+    update: {
+      name: "Sara Khan",
+      avatarColor: "#7c3aed",
+      passwordHash: defaultPasswordHash,
+    },
     create: {
       name: "Sara Khan",
       email: "sara@ajaia.test",
+      passwordHash: defaultPasswordHash,
       avatarColor: "#7c3aed",
     },
   });

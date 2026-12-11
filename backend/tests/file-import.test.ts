@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import { app } from "../src/app";
 import { prisma } from "../src/config/db";
+import { importFileMetaSchema } from "../src/features/file-import/markdown.parser";
 
 describe("File Import Feature (Neon Object Storage)", () => {
   let aliceId = "";
@@ -24,14 +25,21 @@ describe("File Import Feature (Neon Object Storage)", () => {
     await prisma.$disconnect();
   });
 
-  it("rejects unsupported file extensions (.exe, .pdf) with 400", async () => {
+  it("accepts .txt, .md, .doc, .docx metadata and rejects unsupported extensions (.exe, .pdf) with 400", async () => {
+    expect(() =>
+      importFileMetaSchema.parse({ fileName: "report.doc", size: 1024 }),
+    ).not.toThrow();
+    expect(() =>
+      importFileMetaSchema.parse({ fileName: "report.docx", size: 1024 }),
+    ).not.toThrow();
+
     const exeRes = await request(app)
       .post("/api/documents/import")
       .set("x-user-id", aliceId)
       .attach("file", Buffer.from("binary"), "malware.exe");
 
     expect(exeRes.status).toBe(400);
-    expect(exeRes.body.error).toContain("Supported formats: .txt, .md");
+    expect(exeRes.body.error).toContain("Supported formats: .txt, .md, .doc, .docx");
 
     const pdfRes = await request(app)
       .post("/api/documents/import")
@@ -39,6 +47,15 @@ describe("File Import Feature (Neon Object Storage)", () => {
       .attach("file", Buffer.from("%PDF-1.4"), "spec.pdf");
 
     expect(pdfRes.status).toBe(400);
+
+    // Corrupted .docx returns clean 400 rather than 500
+    const badDocxRes = await request(app)
+      .post("/api/documents/import")
+      .set("x-user-id", aliceId)
+      .attach("file", Buffer.from("not-a-zip"), "broken.docx");
+
+    expect(badDocxRes.status).toBe(400);
+    expect(badDocxRes.body.error).toContain("Unable to read .docx file");
   });
 
   it("uploads .md file to Neon Object Storage, parses to HTML, and returns presigned URL", async () => {

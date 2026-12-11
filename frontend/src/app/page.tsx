@@ -6,6 +6,7 @@ import { Upload } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
+import { ErrorBanner } from "@/components/feedback/ErrorBanner";
 import { useActiveUser } from "@/features/auth/hooks/useActiveUser";
 import { useDocuments } from "@/features/documents/hooks/useDocuments";
 import { useDocumentMutations } from "@/features/documents/hooks/useDocumentMutations";
@@ -22,7 +23,7 @@ import type { DocumentDTO } from "@/features/documents/types/document.types";
 export default function DashboardPage() {
   const router = useRouter();
   const { activeUser } = useActiveUser();
-  const { owned, shared, loading, refresh } = useDocuments();
+  const { owned, shared, loading, error, refresh } = useDocuments();
   const {
     creating,
     renaming,
@@ -59,6 +60,15 @@ export default function DashboardPage() {
             <CreateDocButton creating={creating} onCreate={createDocument} />
           </div>
         </div>
+
+        {error && (
+          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-red-200 bg-red-50/60 p-3">
+            <ErrorBanner message={error} />
+            <Button size="sm" variant="secondary" onClick={refresh}>
+              Retry
+            </Button>
+          </div>
+        )}
 
         <div className="flex flex-col gap-6 lg:flex-row">
           <OwnedVsSharedTabs

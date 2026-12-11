@@ -12,6 +12,7 @@ model User {
   id              String          @id @default(cuid())
   name            String
   email           String          @unique
+  passwordHash    String?
   avatarColor     String          @default("#2563eb")
   createdAt       DateTime        @default(now())
   ownedDocuments  Document[]      @relation("DocumentOwner")

@@ -29,7 +29,8 @@ export function errorHandler(
   if (err instanceof multer.MulterError) {
     if (err.code === "LIMIT_FILE_SIZE") {
       res.status(400).json({
-        error: "File exceeds the 2MB limit. Supported formats: .txt, .md (max 2MB)",
+        error:
+          "File exceeds the 2MB limit. Supported formats: .txt, .md, .doc, .docx (max 2MB)",
       });
       return;
     }
